@@ -2,9 +2,8 @@
 
 An evidence-driven AI investigation system for analyzing fictional mysteries across scattered, multi-format case documents.
 
-> [!NOTE]
-> **Development Status: Early Stage (Foundation)**
-> This repository is currently in its initial foundation phase. No investigation engine, retrieval pipeline, evaluation suite, or case files have been implemented yet. All system capabilities, architecture, and evaluation plans described below are **planned**.
+> []
+> summary.
 
 ---
 
