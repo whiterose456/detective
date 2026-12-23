@@ -86,9 +86,9 @@ Evaluation will test whether the system reaches the correct conclusion **and** s
 - [x] Repository initialization and project foundation (`README.md`)
 - [x] **Phase 1 — Project Setup & Schemas:** `src`-based Python package, `pyproject.toml`, Pydantic models (`EvidenceDocument`, `EvidenceClaim`, `Entity`, `TimelineEvent`, `InvestigationReport`), and unit tests.
 - [x] **Phase 2 — Document Ingestion & Storage:** `.txt`, `.json`, and `.pdf` (PyMuPDF) ingestion with page-level provenance, SQLite schema with foreign-key enforcement, and `EvidenceRepository` with cross-record validation.
+- [x] **Phase 3 — Entity, Claim & Event Extraction:** Modular `EntityExtractor`, `ClaimExtractor`, and `EventExtractor` interfaces, safe `EntityResolver`, deterministic rule-based extractors, optional `StructuredLLMClient` extractors, and `ExtractionPipeline` persistence.
 
 ### Planned
-- [ ] **Phase 3 — Retrieval & Extraction:** BM25 retrieval, structured entity/event extraction, and claim-vs-fact separation.
 - [ ] **Phase 4 — Investigation Agent:** Stateful LangGraph orchestration, timeline reconstruction, contradiction detection, and report generation.
 - [ ] **Phase 5 — Evaluation Suite:** Easy, Intermediate, and Advanced mystery cases with answer keys and Pytest evaluation harnesses.
 - [ ] **Phase 6 — Interface:** Streamlit UI for interactive investigation and follow-up questioning.
