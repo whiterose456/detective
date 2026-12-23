@@ -1,94 +1,157 @@
 # Detective AI
 
-An evidence-driven AI investigation system for analyzing fictional mysteries across scattered, multi-format case documents.
+**An evidence-driven AI investigation system that separates raw evidence, attributed witness claims, deterministic timeline/contradiction analysis, and LLM-assisted reasoning.**
 
-> []
-> summary.
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Pydantic v2](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
+[![PyMuPDF](https://img.shields.io/badge/PDF-PyMuPDF-blue)](https://pymupdf.readthedocs.io/)
+[![SQLite](https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Tests](https://img.shields.io/badge/pytest-37%20passing-brightgreen?logo=pytest&logoColor=white)](tests/)
 
----
-
-## Project Vision
-
-Detective AI is an AI engineering project focused on **agent orchestration, structured extraction, retrieval, evidence-grounded reasoning, and systematic evaluation**.
-
-Rather than acting as a generic RAG chatbot that guesses who committed a fictional crime, the system is designed to investigate a case file methodically—connecting clues across documents, reconstructing timelines, surfacing contradictions, and producing an auditable, defensible investigation report.
-
-### Crucial Design Principle
-
-**A witness statement is not automatically an established fact.**
-
-For example, if a witness claims that *Daniel entered a building at 9:00 PM*, the system must preserve that claim as a statement attributed to that witness, rather than treating it as independently verified truth. Distinguishing between verified facts, attributed claims, assumptions, and speculation is central to the system's reasoning model.
+![Detective AI Application Overview](docs/screenshots/application-overview.png)
 
 ---
 
-## Core Objectives (Planned)
+## Why Detective AI?
 
-The eventual system is designed to:
+Most AI document assistants act like generic RAG chatbots: they retrieve a chunk of text and guess an answer, often treating unverified witness statements as established facts.
 
-1. **Ingest and analyze** multiple evidence documents (witness interviews, chat logs, emails, CCTV summaries, incident reports, timelines, and other clues).
-2. **Extract structured entities** including people, locations, events, relationships, and timestamps.
-3. **Reconstruct an event timeline** from disparate sources.
-4. **Identify contradictions** between witness statements and other evidence.
-5. **Connect clues** across different documents.
-6. **Analyze suspects** across motives, opportunities, and alibis.
-7. **Answer follow-up investigator questions** grounded in the case file.
-8. **Cite original evidence** (document IDs and source references) supporting every conclusion.
-9. **Distinguish** verified facts, attributed statements, assumptions, and speculation.
-10. **Explain confidence levels and uncertainty** explicitly.
-11. **Produce a final investigation report** identifying the most likely suspect(s) and supporting rationale.
-12. **Reassess conclusions** dynamically when new evidence is introduced.
+**Detective AI** is engineered around a strict epistemic principle:
+
+> **A witness statement is not automatically an established fact.**
+
+If Witness A claims *"Daniel entered the building at 9:00 PM"*, the system preserves that statement as an attributed `EvidenceClaim` (`is_verified=False`) linked to its source document, speaker, and character/page offsets—never silently promoting it to truth.
 
 ---
 
-## Intended Architecture & Engineering Principles
+## Key Capabilities
 
-The system follows a clean, auditable, and pragmatic architecture:
-
-- **Separate Preparation from Investigation:** Document parsing, chunking, and initial indexing are separated from investigation-time reasoning.
-- **Deterministic Python Where Precision Matters:** Timestamp comparisons, schema validation, and source attribution are handled deterministically in Python.
-- **LLMs for Semantic Reasoning:** LLMs are used for semantic extraction, entity/relationship interpretation, and ambiguous reasoning—not arithmetic or date math.
-- **Full Provenance:** Original evidence, document identifiers, and source references are preserved throughout the pipeline.
-- **Minimal Infrastructure:** Avoid unnecessary external infrastructure (such as PostgreSQL or Qdrant) unless a clear need is demonstrated.
-
----
-
-## Technology Direction (Planned)
-
-| Component | Intended Technology |
-| :--- | :--- |
-| **Language** | Python |
-| **Data Validation & Schemas** | Pydantic |
-| **PDF Processing** | PyMuPDF |
-| **Initial Retrieval** | BM25 (with optional embeddings/vector retrieval when justified) |
-| **Evidence Storage** | JSON / SQLite |
-| **Agent Orchestration** | LangGraph (for stateful investigation workflows) |
-| **LLM Integration** | OpenAI-compatible LLM API |
-| **Interface** | Streamlit (potential investigator UI) |
-| **Testing & Evaluation** | Pytest |
+- **Multi-Format Evidence Ingestion (`detective.ingestion`):** Ingests `.txt`, `.json`, and `.pdf` (via `pymupdf` with page-level `char_start`/`char_end` provenance) and rejects empty or malformed files.
+- **Relational Evidence Store (`detective.storage`):** SQLite persistence (`cases`, `evidence_documents`, `entities`, `evidence_claims`) with `PRAGMA foreign_keys = ON`, transaction rollback, and cross-case validation.
+- **Structured Extraction & Safe Entity Resolution (`detective.extraction`):** Modular `EntityExtractor`, `ClaimExtractor`, and `EventExtractor` interfaces with deterministic rule-based extractors, optional `StructuredLLMClient` adapters, and `EntityResolver` (never auto-merges ambiguous entities).
+- **Deterministic Investigation Engine (`detective.engine`):**
+  - `TimelineReconstructor`: Chronological sorting that preserves undated/approximate events without fabricating timestamps.
+  - `ContradictionDetector`: Detects incompatible actions (`high` severity) and conflicting locations at overlapping timestamps (`medium` severity).
+  - `EvidenceGraph`: In-memory relationship graph tracing entities, claims, events, and source documents.
+  - `SuspectEvaluator`: Evidence-based motive, opportunity, and alibi assessment without arbitrary guilt scores.
+- **Tool-Calling AI Investigator (`detective.investigator`):** `AIInvestigator` orchestrates a bounded tool-calling loop over 9 read-only, case-isolated tools (`InvestigationToolRegistry`), rejects fabricated `cited_document_ids`, and supports `introduce_evidence()` for dynamic reassessment.
+- **Automated Evaluation (`detective.evaluation`):** `CaseEvaluator` benchmarks the full pipeline against three mystery cases (`mansion-murder`, `missing-alibi`, `silent-witness`) with separate ground-truth `answer_key.json` files.
 
 ---
 
-## Evaluation Strategy (Planned)
+## System Architecture
 
-To measure reasoning quality, retrieval accuracy, and citation fidelity, the project will include at least three fictional mystery evaluation cases, each paired with a predefined answer key:
-
-- **Easy:** A missing laptop, four suspects, and relatively straightforward evidence.
-- **Intermediate:** Misleading alibis, unreliable witnesses, and conflicting statements.
-- **Advanced:** Overlapping timelines, hidden relationships, interconnected clues, and misleading leads.
-
-Evaluation will test whether the system reaches the correct conclusion **and** supports it with the correct, accurately cited evidence.
+```mermaid
+flowchart LR
+    A["Raw Evidence (.txt, .json, .pdf)"] --> B["Ingestion (PyMuPDF + SHA-256 IDs)"]
+    B --> C[("SQLite Evidence Store")]
+    C --> D["ExtractionPipeline (Rule-Based / LLM)"]
+    D --> E["EntityResolver (Safe Alias Matching)"]
+    E --> C
+    C --> F["InvestigationEngine (Timeline, Contradictions, Graph, Suspects)"]
+    F --> G["InvestigationReport (Pydantic)"]
+    C --> H["InvestigationToolRegistry (9 Case-Isolated Tools)"]
+    H --> I["AIInvestigator (OpenAI / Mock LLM)"]
+    I --> J["InvestigatorAnswer (Verified Citations)"]
+    C --> K["Streamlit UI (app/streamlit_app.py)"]
+```
 
 ---
 
-## Development Roadmap
+## Application Screenshots
 
-### Implemented
-- [x] Repository initialization and project foundation (`README.md`)
-- [x] **Phase 1 — Project Setup & Schemas:** `src`-based Python package, `pyproject.toml`, Pydantic models (`EvidenceDocument`, `EvidenceClaim`, `Entity`, `TimelineEvent`, `InvestigationReport`), and unit tests.
-- [x] **Phase 2 — Document Ingestion & Storage:** `.txt`, `.json`, and `.pdf` (PyMuPDF) ingestion with page-level provenance, SQLite schema with foreign-key enforcement, and `EvidenceRepository` with cross-record validation.
-- [x] **Phase 3 — Entity, Claim & Event Extraction:** Modular `EntityExtractor`, `ClaimExtractor`, and `EventExtractor` interfaces, safe `EntityResolver`, deterministic rule-based extractors, optional `StructuredLLMClient` extractors, and `ExtractionPipeline` persistence.
+### Evidence Explorer
+![Evidence Explorer](docs/screenshots/evidence-explorer.png)
+*The **Documents & Upload** tab displaying the ingested `evidence.txt` document in the Document Inventory with its preserved raw text.*
 
-### Planned
-- [ ] **Phase 4 — Investigation Agent:** Stateful LangGraph orchestration, timeline reconstruction, contradiction detection, and report generation.
-- [ ] **Phase 5 — Evaluation Suite:** Easy, Intermediate, and Advanced mystery cases with answer keys and Pytest evaluation harnesses.
-- [ ] **Phase 6 — Interface:** Streamlit UI for interactive investigation and follow-up questioning.
+### Investigation Results
+![Investigation Results](docs/screenshots/investigation-results.png)
+*The **Entities, Contradictions & Suspects** tab showing extracted entities, detected contradictions across overlapping claims, and suspect assessments.*
+
+### Final Investigation Report
+![Final Investigation Report](docs/screenshots/final-report.png)
+*The **Investigation Report** tab presenting the case summary, confidence explanation, and structured `InvestigationReport` JSON output.*
+
+---
+
+## Project Structure
+
+```text
+detective/
+├── app/
+│   └── streamlit_app.py          # Modular Streamlit investigator UI
+├── cases/
+│   ├── mansion_murder/           # Easy case + answer_key.json
+│   ├── missing_alibi/            # Medium case + answer_key.json
+│   └── silent_witness/           # Hard case + new_evidence.txt + answer_key.json
+├── docs/
+│   ├── DATA_MODEL.md             # Epistemic hierarchy & Pydantic schemas
+│   ├── STORAGE_AND_INGESTION.md  # SQLite schema & ingestion workflow
+│   ├── EXTRACTION.md             # Extraction & entity resolution design
+│   ├── INVESTIGATION_ENGINE.md   # Deterministic analysis subsystems
+│   ├── AI_INVESTIGATOR.md        # Tool registry & orchestration
+│   ├── EVALUATION.md             # Evaluation methodology
+│   └── screenshots/              # Genuine Streamlit UI captures
+├── src/detective/
+│   ├── models/                   # Core Pydantic domain models
+│   ├── ingestion/                # .txt, .json, .pdf loaders
+│   ├── storage/                  # SQLite Database & EvidenceRepository
+│   ├── extraction/               # Extractors, EntityResolver, ExtractionPipeline
+│   ├── engine/                   # Timeline, Contradictions, Graph, Suspects, Engine
+│   ├── investigator/             # AIInvestigator, ToolRegistry, OpenAI & Mock LLMs
+│   └── evaluation/               # CaseEvaluator & EvaluationSuiteResult
+└── tests/                        # 37 API-free Pytest tests
+```
+
+---
+
+## Installation & Quick Start
+
+```bash
+# 1. Clone and install in editable mode with dev dependencies
+git clone https://github.com/whiterose456/detective.git
+cd detective
+pip install -e ".[dev]"
+
+# 2. Optional: install Streamlit UI dependencies
+pip install -e ".[ui]"
+
+# 3. Run the full test suite (37 tests, no API key required)
+pytest -v
+
+# 4. Launch the Streamlit investigator interface
+streamlit run app/streamlit_app.py
+```
+
+### Environment Configuration (Optional Live LLM)
+
+All deterministic pipelines and tests run without an API key. To use `OpenAIInvestigatorLLM`, copy `.env.example` to `.env` and configure:
+
+```env
+OPENAI_API_KEY=your-api-key-here
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini
+```
+
+---
+
+## Evaluation & Testing
+
+`CaseEvaluator` runs end-to-end ingestion, extraction, contradiction detection, and reassessment against three mystery cases:
+
+| Case | Difficulty | Focus |
+| :--- | :--- | :--- |
+| `mansion-murder` | Easy | Straightforward timeline & security log corroboration |
+| `missing-alibi` | Medium | Conflicting witness alibis at overlapping timestamps |
+| `silent-witness` | Hard | Overlapping timelines, approximate times, and `new_evidence.txt` reassessment |
+
+Run `pytest -v` to execute all **37** unit, integration, and evaluation tests.
+
+---
+
+## Known Limitations
+
+- **Streamlit UI Scope:** `app/streamlit_app.py` currently supports case management, document upload/inventory, entities, contradictions, suspect assessments, and the investigation report; interactive follow-up Q&A (`AIInvestigator.ask()`) is implemented in Python but not yet wired into a Streamlit chat tab.
+- **Rule-Based Extraction & Contradictions:** The default `RuleBasedEntityExtractor` and `ContradictionDetector` rely on proper-noun and location/negation patterns; nuanced semantic conflicts require an LLM-backed extractor.
+- **Orchestration & Retrieval:** Retrieval uses SQLite + keyword search (`search_evidence`), and orchestration uses a bounded Python tool-calling loop rather than LangGraph or BM25.
