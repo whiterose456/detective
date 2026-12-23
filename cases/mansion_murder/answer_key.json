@@ -1,0 +1,8 @@
+{
+  "case_id": "mansion-murder",
+  "difficulty": "easy",
+  "expected_entities": ["Marcus Vance", "Elena Rostova"],
+  "expected_min_claims": 3,
+  "expected_contradictions": 0,
+  "prime_suspect": "Marcus Vance"
+}

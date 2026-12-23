@@ -1,0 +1,3 @@
+Witness A: Marcus Vance entered the study at 2026-12-20T21:00:00Z.
+Witness B: Elena Rostova was in the conservatory at 2026-12-20T21:00:00Z.
+Security Log: Marcus Vance badged into the study at 2026-12-20T21:02:00Z.

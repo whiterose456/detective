@@ -1,0 +1,9 @@
+{
+  "case_id": "silent-witness",
+  "difficulty": "hard",
+  "expected_entities": ["Julian Mercer", "Claire Sterling"],
+  "expected_min_claims": 3,
+  "expected_contradictions": 1,
+  "expected_contradictions_after_new_evidence": 2,
+  "prime_suspect": "Julian Mercer"
+}

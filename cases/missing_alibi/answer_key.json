@@ -1,0 +1,8 @@
+{
+  "case_id": "missing-alibi",
+  "difficulty": "medium",
+  "expected_entities": ["Daniel Smith", "Priya Patel"],
+  "expected_min_claims": 3,
+  "expected_contradictions": 1,
+  "prime_suspect": "Daniel Smith"
+}
